@@ -33,7 +33,7 @@ let laeuft = false;
 const buttons = SENDER.map(([name], i) => {
   const b = document.createElement("button");
   b.textContent = name;
-  b.onclick = () => (laeuft && aktuell === i) ? stop() : play(i);
+  b.onclick = () => (laeuft && aktuell === i) ? pausieren() : play(i);
   document.getElementById("sender").append(b);
   return b;
 });
@@ -50,12 +50,35 @@ function play(i) {
   status.textContent = "Verbinde …";
   audio.src = url;
   audio.play().catch(e => { if (e.name !== "AbortError") fehler(); });
-  // Name in den Medientasten / der Systemsteuerung anzeigen
-  if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: name });
+  anmelden();
   markieren();
 }
 
-// Verbindung wirklich trennen, damit beim nächsten Start wieder live gespielt wird
+// Titel und Bild für das Player-Modul des Systems
+function anmelden() {
+  if (!("mediaSession" in navigator)) return;
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const g = c.getContext("2d");
+  g.fillStyle = "#2563eb"; g.fillRect(0, 0, 512, 512);
+  g.font = "280px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("📻", 256, 270);
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: SENDER[aktuell][0],
+    artist: "Radio",
+    artwork: [{ src: c.toDataURL("image/png"), sizes: "512x512", type: "image/png" }]
+  });
+}
+
+// Pause lässt das Player-Modul stehen; play() lädt danach neu und ist wieder live
+function pausieren() {
+  laeuft = false;
+  audio.pause();
+  status.textContent = "Pausiert";
+  if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
+  markieren();
+}
+
 function stop() {
   laeuft = false;
   audio.pause();
@@ -71,13 +94,19 @@ function fehler() {
   status.textContent = "Stream nicht erreichbar.";
 }
 
-audio.onplaying = () => status.textContent = "";
+audio.onplaying = () => {
+  status.textContent = "";
+  anmelden();
+  if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
+};
+// Pause von außen (z. B. Kopfhörer abgezogen)
+audio.onpause = () => { if (laeuft && audio.paused) pausieren(); };
 audio.onwaiting = () => status.textContent = "Puffert …";
 audio.onerror = fehler;
 
 if ("mediaSession" in navigator) {
   navigator.mediaSession.setActionHandler("play",  () => aktuell !== null && play(aktuell));
-  navigator.mediaSession.setActionHandler("pause", stop);
+  navigator.mediaSession.setActionHandler("pause", pausieren);
 }
 </script>
 </body>
