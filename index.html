@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radio</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 18px system-ui, sans-serif; max-width: 22rem; margin: 2rem auto; padding: 0 1rem; }
+  button { display: block; width: 100%; margin: .5rem 0; padding: 1rem; font: inherit; text-align: left;
+           border: 1px solid #8886; border-radius: .7rem; background: transparent; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #2563eb; border-color: #2563eb; color: #fff; }
+  #status { min-height: 1.5em; text-align: center; opacity: .7; font-size: .9rem; }
+</style>
+</head>
+<body>
+<div id="sender"></div>
+<p id="status" role="status"></p>
+<audio id="audio" preload="none"></audio>
+<script>
+const SENDER = [
+  ["radioeins",           "https://dispatcher.rndfnk.com/rbb/radioeins/live/mp3/mid"],
+  ["Deutschlandfunk",     "https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3"],
+  ["Berliner Rundfunk 91.4", "https://stream.berliner-rundfunk.de/brf/mp3-128/internetradio/"],
+  ["Apollo Radio",        "https://streams.bcs-systems.de/apollo/live/dresden/aac/web"]
+];
+
+const audio = document.getElementById("audio");
+const status = document.getElementById("status");
+let aktuell = null;   // zuletzt gewählter Sender
+let laeuft = false;
+
+const buttons = SENDER.map(([name], i) => {
+  const b = document.createElement("button");
+  b.textContent = name;
+  b.onclick = () => (laeuft && aktuell === i) ? stop() : play(i);
+  document.getElementById("sender").append(b);
+  return b;
+});
+
+function markieren() {
+  buttons.forEach((b, i) => b.setAttribute("aria-pressed", laeuft && i === aktuell));
+  document.title = laeuft ? "▶ " + SENDER[aktuell][0] : "Radio";
+}
+
+function play(i) {
+  aktuell = i;
+  laeuft = true;
+  const [name, url] = SENDER[i];
+  status.textContent = "Verbinde …";
+  audio.src = url;
+  audio.play().catch(e => { if (e.name !== "AbortError") fehler(); });
+  // Name in den Medientasten / der Systemsteuerung anzeigen
+  if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: name });
+  markieren();
+}
+
+// Verbindung wirklich trennen, damit beim nächsten Start wieder live gespielt wird
+function stop() {
+  laeuft = false;
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.load();
+  status.textContent = "";
+  markieren();
+}
+
+function fehler() {
+  if (!laeuft) return;
+  stop();
+  status.textContent = "Stream nicht erreichbar.";
+}
+
+audio.onplaying = () => status.textContent = "";
+audio.onwaiting = () => status.textContent = "Puffert …";
+audio.onerror = fehler;
+
+if ("mediaSession" in navigator) {
+  navigator.mediaSession.setActionHandler("play",  () => aktuell !== null && play(aktuell));
+  navigator.mediaSession.setActionHandler("pause", stop);
+}
+</script>
+</body>
+</html>
