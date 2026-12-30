@@ -5,17 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radio</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font: 18px system-ui, sans-serif; max-width: 22rem; margin: 2rem auto; padding: 0 1rem; }
-  button { display: block; width: 100%; margin: .5rem 0; padding: 1rem; font: inherit; text-align: left;
-           border: 1px solid #8886; border-radius: .7rem; background: transparent; color: inherit; cursor: pointer; }
-  button[aria-pressed="true"] { background: #2563eb; border-color: #2563eb; color: #fff; }
-  #status { min-height: 1.5em; text-align: center; opacity: .7; font-size: .9rem; }
+  /* Optik angelehnt an VoiceAnt: dunkel, Salbeigrün, runde Karten */
+  :root { color-scheme: dark; }
+  html { background: #0a0b0d; }
+  body { margin: 0; min-height: 100vh; background: linear-gradient(#16181d, #0a0b0d); color: #f3f2ef;
+         font: 17px system-ui, sans-serif; }
+  main { max-width: 24rem; margin: 0 auto; padding: 2.5rem 1rem; }
+  h1 { margin: 0 0 2rem; text-align: center; font-weight: 300; font-size: 1.8rem; letter-spacing: .35em; text-indent: .35em; }
+  button { display: flex; align-items: center; gap: 1rem; width: 100%; margin: .6rem 0; padding: .9rem 1rem;
+           font: inherit; color: inherit; text-align: left; border: 1px solid transparent; border-radius: 16px;
+           background: #1d211e; cursor: pointer; }
+  button::before { content: "▶"; flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem;
+                   border-radius: 50%; background: var(--farbe); color: #1b1f1c; font-size: .9rem; }
+  button[aria-pressed="true"] { background: #2b3a2f; border-color: #9cd6a4; }
+  button[aria-pressed="true"]::before { content: "❚❚"; font-size: .75rem; }
+  button:nth-child(4n+1) { --farbe: #9cd6a4; }
+  button:nth-child(4n+2) { --farbe: #9cc4f0; }
+  button:nth-child(4n+3) { --farbe: #f0c48a; }
+  button:nth-child(4n)   { --farbe: #f3f2ef; }
+  #status { min-height: 1.5em; text-align: center; opacity: .6; font-size: .9rem; }
 </style>
 </head>
 <body>
+<main>
+<h1>RADIO</h1>
 <div id="sender"></div>
 <p id="status" role="status"></p>
+</main>
 <audio id="audio" preload="none"></audio>
 <script>
 const SENDER = [
@@ -60,7 +76,7 @@ function anmelden() {
   const c = document.createElement("canvas");
   c.width = c.height = 512;
   const g = c.getContext("2d");
-  g.fillStyle = "#2563eb"; g.fillRect(0, 0, 512, 512);
+  g.fillStyle = "#101114"; g.fillRect(0, 0, 512, 512);
   g.font = "280px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
   g.fillText("📻", 256, 270);
   navigator.mediaSession.metadata = new MediaMetadata({
